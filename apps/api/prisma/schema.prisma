@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Token {
+  id                String    @id @default(cuid())
+  address           String    @unique
+  curveAddress      String    @unique
+  creator           String
+  name              String
+  symbol            String
+  imageURI          String
+  description       String    @db.Text
+  socials           String    @default("")
+  // Structured socials (DB-only, editable post-launch by creator)
+  socialX           String?
+  socialTelegram    String?
+  socialWebsite     String?
+  socialGithub      String?
+  socialGitbook     String?
+  pairIndex         Int
+  leverage          Int
+  buyLong           Boolean
+  createdAt         DateTime  @default(now())
+  graduated         Boolean   @default(false)
+  graduationTxHash  String?
+  reserveUSDC       String    @default("0")
+  spotPriceUSDC     String    @default("0")
+  tokensSoldFromCurve String  @default("0")
+  // Uniswap V2 pair address once the token graduates. NULL pre-graduation.
+  // The indexer reads Swap events from this address to keep Trade rows current.
+  uniV2Pair         String?
+  // BaseScan verification state: 'pending' | 'verified' | 'failed'. The indexer
+  // fires verification once per token; UI shows a badge once verified.
+  verified          String    @default("pending")
+  trades            Trade[]
+
+  @@index([createdAt])
+  @@index([graduated])
+}
+
+model Trade {
+  id            String   @id @default(cuid())
+  txHash        String
+  logIndex      Int
+  tokenAddress  String
+  token         Token    @relation(fields: [tokenAddress], references: [address])
+  side          String
+  trader        String
+  usdcAmount    String
+  tokenAmount   String
+  reserveAfter  String
+  blockNumber   Int
+  blockTime     DateTime
+  createdAt     DateTime @default(now())
+
+  @@unique([txHash, logIndex])
+  @@index([tokenAddress, blockNumber])
+  @@index([trader])
+}
+
+model IndexerCursor {
+  id           String @id @default("main")
+  lastBlock    Int    @default(0)
+  updatedAt    DateTime @updatedAt
+}
+
+model Image {
+  id        String   @id @default(cuid())
+  mime      String
+  bytes     Bytes
+  size      Int
+  uploader  String?
+  createdAt DateTime @default(now())
+}
+
+// Per-(token, holder) balance derived from Transfer events. Updated incrementally
+// by the indexer. Rows are kept for every address that ever held tokens, even at
+// balance=0, so we can reconstruct holder history without re-scanning.
+model Holder {
+  tokenAddress String
+  address      String
+  balance      String   @default("0") // bigint stored as decimal string (1e18)
+  updatedAt    DateTime @updatedAt
+
+  @@id([tokenAddress, address])
+  @@index([tokenAddress, balance])
+}
+
+// Idempotency cursor for Transfer events. If we crash mid-range and replay,
+// the indexer skips logs already in this table so balances never double-count.
+model HolderTransferCursor {
+  txHash       String
+  logIndex     Int
+  tokenAddress String
+  createdAt    DateTime @default(now())
+
+  @@id([txHash, logIndex])
+  @@index([tokenAddress])
+}

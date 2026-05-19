@@ -1,0 +1,23 @@
+# Railway nixpacks config. We build both web (Next.js) and api (Node) in one image,
+# then run a single Node process that exposes the API and serves /static.
+# The Next.js standalone server is started on a sibling port via a small launcher.
+
+[phases.setup]
+nixPkgs = ["nodejs_20", "pnpm-9_x"]
+
+[phases.install]
+cmds = ["corepack enable", "pnpm install --frozen-lockfile"]
+
+[phases.build]
+cmds = [
+  "pnpm --filter=@basefun/api db:generate",
+  "pnpm --filter=@basefun/api build",
+  "pnpm --filter=@basefun/web build",
+  # Next.js standalone only bundles server.js — static assets and /public must be
+  # copied next to it manually for the runtime to serve /_next/static/* and /favicon.svg.
+  "cp -r apps/web/.next/static apps/web/.next/standalone/apps/web/.next/static",
+  "cp -r apps/web/public apps/web/.next/standalone/apps/web/public"
+]
+
+[start]
+cmd = "node scripts/start-railway.cjs"

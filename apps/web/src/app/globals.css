@@ -1,0 +1,126 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html, body {
+  background: #04050a;
+  color: #f5f5f7;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-feature-settings: 'ss01', 'cv11';
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  /* Honor iPhone notch + dynamic-island safe areas. */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* Prevent horizontal scroll on viewports where browser zoom or a tiny
+   long-word in a token name could otherwise push content past 100vw. */
+body { overflow-x: hidden; }
+
+/* iOS Safari double-tap-zoom delay kill for buttons in our forms. */
+button, [role="button"], a, input, select { touch-action: manipulation; }
+
+::selection { background: #0052FF; color: white; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.18); }
+
+:focus-visible {
+  outline: 2px solid #0052FF;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 font-medium select-none whitespace-nowrap rounded-xl2 px-4 py-2.5 text-sm tracking-tight transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100;
+  }
+  .btn-primary {
+    @apply btn bg-base-500 text-white shadow-glow-base hover:bg-base-400 active:bg-base-600;
+  }
+  .btn-secondary {
+    @apply btn bg-white/[0.05] text-white border border-line2 hover:bg-white/[0.10] hover:border-white/20;
+  }
+  .btn-ghost {
+    @apply btn text-soft hover:text-white hover:bg-white/[0.06];
+  }
+  .btn-danger {
+    @apply btn bg-danger text-white hover:brightness-110;
+  }
+  .btn-outline {
+    @apply btn bg-transparent border border-base-500/70 text-base-300 hover:bg-base-500/10 hover:border-base-500 hover:text-base-200;
+  }
+  .btn-lg { @apply px-5 py-3 text-[15px]; }
+  .btn-sm { @apply px-3 py-1.5 text-xs; }
+
+  .input {
+    @apply w-full bg-ink-200 border border-line2 rounded-xl2 px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 transition-all focus:border-base-500 focus:bg-ink-300 focus:outline-none;
+  }
+  .input-lg { @apply px-4 py-3.5 text-base; }
+
+  .panel {
+    @apply bg-ink-100 border border-line rounded-xl2;
+  }
+  .panel-hover {
+    @apply transition-all duration-200 hover:border-base-500/40 hover:bg-ink-200;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase border;
+  }
+  .chip-base { @apply chip bg-base-500/10 text-base-300 border-base-500/30; }
+  .chip-success { @apply chip bg-success/10 text-success border-success/30; }
+  .chip-danger { @apply chip bg-danger/10 text-danger border-danger/30; }
+  .chip-muted { @apply chip bg-white/[0.04] text-muted border-line2; }
+  .chip-warning { @apply chip bg-warning/10 text-warning border-warning/30; }
+
+  .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1, "zero" 1; }
+
+  .skeleton {
+    @apply relative overflow-hidden bg-white/[0.04];
+    background-image: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.06) 50%, transparent 100%);
+    background-size: 200% 100%;
+    @apply animate-shimmer;
+  }
+
+  /* monospace label used in headers (alt.fun-style) */
+  .label {
+    @apply font-mono text-[10px] uppercase tracking-[0.16em] text-muted;
+  }
+
+  /* Strong terminal-feel divider used in headers + sidebars */
+  .div-h { @apply border-t border-line; }
+}
+
+/* Lock RainbowKit labels in English (browser auto-translate often clobbers them) */
+[data-rk] * { translate: none !important; }
+[data-rk] [aria-hidden="true"] { translate: none; }
+[data-rk] button { font-family: inherit !important; }
+
+/* Force RainbowKit accent to Base blue regardless of theme nesting */
+:root, [data-rk] {
+  --rk-colors-accentColor: #0052FF;
+  --rk-colors-accentColorForeground: #ffffff;
+  --rk-colors-connectButtonBackground: #0052FF;
+  --rk-colors-connectButtonInnerBackground: #0052FF;
+  --rk-colors-connectButtonText: #ffffff;
+}
+
+/* When wallet is not connected, paint the Connect button Base blue.
+   RainbowKit ships a flat-look button; we restyle to match our btn-primary. */
+.rk-connect [data-testid="rk-connect-button"] {
+  background: #0052FF !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(0, 82, 255, 0.6) !important;
+  box-shadow: 0 0 0 1px rgba(0, 82, 255, 0.35), 0 8px 28px -10px rgba(0, 82, 255, 0.55);
+  transition: filter .15s ease, transform .1s ease;
+}
+.rk-connect [data-testid="rk-connect-button"]:hover { filter: brightness(1.1); }
+.rk-connect [data-testid="rk-connect-button"]:active { transform: scale(0.98); }

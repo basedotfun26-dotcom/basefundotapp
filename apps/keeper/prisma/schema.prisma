@@ -1,0 +1,50 @@
+// Keeper persistence layer. Shares the project Postgres but owns these tables exclusively.
+// Survives Railway redeploys so we never lose a pending mint or re-process an event twice.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/keeper-client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// One row per LeveragedToken the keeper manages. lastProcessedBlock is the cursor for
+// Minted/Redeemed log scanning — restored on boot so we never replay events twice.
+model KeeperLT {
+  address            String  @id // 0x… checksum form
+  pairIndex          Int
+  leverage           String  // bigint as string (1e10 scale)
+  buyLong            Boolean
+  lastProcessedBlock String  // bigint as string
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Durable queue of mints we still need to convert into Avantis perps via delegatedAction.
+// Indexed by txHash so the event scan stays idempotent across restarts.
+model KeeperPendingMint {
+  txHash      String  @id
+  ltAddress   String
+  usdc        String  // bigint as string (6 decimals)
+  blockNumber String  // bigint as string
+  status      String  @default("pending") // pending | done | failed
+  attempts    Int     @default(0)
+  lastError   String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([ltAddress, status])
+}
+
+// Single-row table that tracks the global "lowest block I've ever scanned for new LTs"
+// cursor so the LTFactory discovery loop is also durable.
+model KeeperCursor {
+  id                String @id // always "singleton"
+  lastFactoryBlock  String
+  updatedAt         DateTime @updatedAt
+}

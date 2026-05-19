@@ -1,0 +1,16 @@
+{
+  "name": "basefun",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.17.1",
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter=./apps/* dev",
+    "build": "pnpm --filter=@basefun/api build && pnpm --filter=@basefun/web build",
+    "start": "pnpm --filter=@basefun/api start",
+    "contracts:build": "pnpm --filter=@basefun/contracts build",
+    "contracts:test": "pnpm --filter=@basefun/contracts test",
+    "db:generate": "pnpm --filter=@basefun/api db:generate",
+    "db:push": "pnpm --filter=@basefun/api db:push"
+  },
+  "engines": { "node": ">=20" }
+}
